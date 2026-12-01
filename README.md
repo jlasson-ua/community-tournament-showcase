@@ -1,49 +1,67 @@
-# Community tournament displays, built with Factory Droid
+# A tournament display platform for community sports, built with Factory Droid
 
 By Jeremy Lasson · Development snapshot: December 1, 2026
 
-I’m building a tournament display application for nonprofit and community organizations, including youth sports programs. It puts schedules, court assignments, scores, standings, and brackets in one place, with layouts intended for gym TVs and browser access.
+I build and run tournament displays for nonprofit and community sports events. One codebase drives the gym or field TVs and the spectator view: live game tiles, standings, seeding, brackets, schedules, and sponsor rotation. Volunteers run everything from a Google Sheet, so nobody touches code on event day.
 
-The immediate project is the OCA 3-on-3 basketball tournament on December 6, 2026. The same underlying technology is planned for a charity flag football tournament at the Baltimore Ravens’ stadium. That adaptation is upcoming, not a completed deployment.
+It has run two live events. It's being prepared for a third and adapted for a fourth.
 
-## What it does
+| Event | Sport | Status |
+|---|---|---|
+| OCA 3-on-3, December 2025 | Basketball, 16 teams | Ran live |
+| MDSC tournament, May 31, 2026 | Softball, 12 teams in 2 tiers | Ran live, with phone scorekeeping |
+| OCA 3-on-3, December 6, 2026 | Basketball, 12 teams with byes | In final preparation |
+| Charity tournament at M&T Bank Stadium (Baltimore Ravens), in the next few months | Flag football | Next adaptation, not started |
 
-Tournament volunteers need to keep players and spectators informed while games happen across several courts. This app reads tournament data from Google Sheets, so an operator can maintain the event without editing the website for each result.
+## What it looks like
 
-It uses static HTML, CSS, and vanilla JavaScript, with Google Sheets for data and an Apps Script write endpoint prepared for score-reporting integrations. The display itself is read-only.
+**Pool play, softball (May 2026).** Final tier standings, the last games on each field, and a sponsor tile. This is the production site with real results from the event.
 
-Meaningful functionality includes:
+![Softball pool play standings and field results from the live production site](softball-pool-play.png)
 
-- Round-robin court tiles, group standings, global seeding, and individual team schedules.
-- A 12-team elimination bracket with four first-round byes, plus frozen-team lookup to keep bracket identities stable after score corrections.
-- Sheet-controlled kiosk views, configurable display scaling, and sponsor rotation in both round-robin and bracket views.
-- Visible data-error and offline warnings, retention of the last successful display, and a fresh data request when connectivity returns.
-- A schedule and rules view covering the basketball event and its free-throw contests.
+**Elimination bracket, basketball (December 2025).** The completed 16-team bracket, champion, and team cards with eliminated teams marked. Real 2025 results, rendered locally by the current code.
 
-![Basketball tournament schedule section from a local development preview](tournament-schedule.png)
+![Completed 16-team basketball bracket with champion](basketball-bracket.png)
 
-*Existing local preview of the 2026 schedule, cropped to the schedule section. This shows the display layout, not a verified production deployment.*
+## How it works
+
+- Static HTML, CSS, and vanilla JavaScript on Netlify. No build step and no server to keep alive.
+- Google Sheets is the database. Displays read it through the Sheets API. An Apps Script endpoint handles writes.
+- Each TV opens a kiosk URL. A control tab in the Sheet switches its view remotely, and a scale setting fits different screens.
+- The sport-specific parts live in config and rendering: innings and tiers for softball, groups and byes for basketball. Each new sport means adapting those, not starting over.
 
 ## How Factory Droid contributed
 
-The repository began in December 2025. The clearest documented Droid work is the November 2026 preparation: reviewing the existing application, adapting reusable pieces from my softball tournament project, and implementing basketball-specific changes.
+Each event started from the previous event's code. Droid did much of the adaptation and hardening, and I reviewed and ran each event.
 
-The workflow was concrete: Droid used read-only worker tasks for discovery and cross-project comparison, recorded findings and an event plan in Markdown, then edited the application with my review. We checked changes in the browser and preserved a session handoff for the remaining work.
+**Softball (May 2026).**
+- Reworked the display for a large outdoor LCD: dark high-contrast theme, a minimum font size, a now-and-next ticker, and automatic view rotation that respects the Sheet's remote control.
+- Wrote a load-test harness that runs concurrent score writes and Sheet reads, with snapshot and restore. We ran it against production before the event.
+- Simplified the phone scorekeeper flow. Volunteer scorekeepers entered every score that day, and no save failures or support issues were reported.
+- Reviewed the simulator and display work and found six problems before the event. The two critical ones: a field double-booked at 5:45 PM, and no way to score bracket games.
+- Recovered `app.js` from Git history through a worker subagent when it broke two days before the event.
 
-Three examples show what changed:
+**Basketball (November 2026).**
+- Ran read-only worker tasks to audit the basketball app and map which softball improvements could transfer.
+- Replaced a silent fallback to sample data with a visible error banner. Before, a failed Sheet read could show fake scores on the TVs as if they were real.
+- Built a 12-team bracket with byes for the top four seeds, and a seed freeze so a late score correction can't move teams in the bracket.
+- Fixed a bug where a tied final named the away team champion. A tie now shows "Needs OT" and names no winner.
+- Locked down the write endpoint: shared secret, locking, field allowlists, score validation, idempotency keys, and an audit log.
 
-1. **Wrong data looked like real results.** A failed Sheet request previously fell back silently to sample data. Droid replaced that behavior with visible errors and last-good-data retention, and ported fetch timeouts, retry backoff, and adaptive refresh from the softball project.
-2. **The bracket assumed 16 teams.** Droid built the 12-team layout and seed-freeze support. It also fixed a tied championship result that could incorrectly name the away team as champion. A tied final now shows “Needs OT” and names no winner.
-3. **The display needed event-day attention.** Droid added a missing bracket sponsor area, increased score size and muted-text contrast, and compressed oversized sponsor images. After I supplied the official rules, it updated the tiebreak logic and checked three tie cases against both the browser logic and Sheet script.
+The project also keeps five custom droids for event prep: pre-event readiness checks, kiosk display tuning, schedule TSV editing, sponsor asset building, and scorekeeper link generation.
 
-The Git history records these changes on November 29–30 with Factory Droid co-author attribution. I supplied event inputs, confirmed rules, reviewed outcomes, and controlled publication and deployment.
+The Git history marks this work with Factory Droid co-author attribution. I supplied rules and event inputs, reviewed changes, and controlled every deployment.
 
-## Complete versus still in development
+## Done and still open
 
-**Implemented and checked locally:** the updated display reads the 2026 Sheet. The recorded browser checks rendered 12 teams in three groups, 18 round-robin games, 11 bracket games, and all 12 team schedules with three games each, without uncaught page errors.
+**Proven at live events:** displays, standings, seeding, brackets, kiosk control, sponsor rotation, and phone scorekeeping for softball.
 
-**Implemented, but not yet validated end to end:** the Apps Script write endpoint and seed-freeze workflow. Deployment, required Sheet setup, and rehearsal remain pending. Bracket advancement still requires operator updates.
+**Built and checked locally, not yet used at an event:** the 12-team basketball bracket, seed freeze, and the hardened write endpoint. The December 6 rehearsal and deployment are still ahead.
 
-**Still pending:** final 2026 sponsor assets, production deployment and gym-TV rehearsal, and the separate WhatsApp score-reporting integration. The flag football adaptation is future work.
+**Not started:** the flag football adaptation, and a WhatsApp score-reporting bot that is in development separately.
 
-The community value is practical: clearer information for players and spectators, a manageable workflow for volunteers, and visibility for sponsors supporting the events. I’m not claiming measured time savings or fundraising results. This submission documents working display functionality and real Droid-assisted improvements while event preparation continues.
+**Recurring issue I'm tracking:** sponsor logos were cut off at the bottom of the softball kiosk several times. The basketball version now has a fixed-height sponsor strip. It still needs a test on real gym TVs.
+
+## Why it matters
+
+Small community tournaments rarely have a scoreboard budget. A volunteer with a laptop and a spreadsheet can now put live scores, standings, and sponsor recognition on every screen in the building. I'm not claiming measured time savings or fundraising results. The evidence is the two events that ran on it.
