@@ -19,9 +19,9 @@ It has run two live events. It's being prepared for a third and adapted for a fo
 
 ![Softball pool play standings and field results from the live production site](softball-pool-play.png)
 
-**Elimination bracket, basketball (December 2025).** The completed 16-team bracket, champion, and team cards with eliminated teams marked. Real 2025 results, rendered locally by the current code.
+**Round robin, basketball (December 2025).** Group standings and overall seeding after the last round. Real 2025 results, rendered locally by the current code.
 
-![Completed 16-team basketball bracket with champion](basketball-bracket.png)
+![Basketball round-robin group standings and overall seeding](basketball-round-robin.png)
 
 ## How it works
 
